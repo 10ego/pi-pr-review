@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.0](https://github.com/10ego/pi-pr-review/compare/v1.21.0...v1.22.0) (2026-11-29)
+
+
+### Features
+
+* **review:** run balanced security reviews in independent sessions ([#158](https://github.com/10ego/pi-pr-review/issues/158)) ([d7155e0](https://github.com/10ego/pi-pr-review/commit/d7155e0de460f4a6571a969f1bc177fcc3bf2664))
+
 ## [1.21.0](https://github.com/10ego/pi-pr-review/compare/v1.20.0...v1.21.0) (2026-11-27)
 
 
