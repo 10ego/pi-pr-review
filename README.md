@@ -92,19 +92,19 @@ The selected mode fixes both reviewer count and concurrency; there is no user/mo
 
 ### Shared specialist context
 
-For fresh multi-reviewer batches with shared PR context, the heavy-tier model first reviews the change and traces relevant callers and tests. A second turn in the same Pi session fills gaps and records the general review. Each specialist then runs in a native Pi fork of that checkpoint, with its own assignment appended after the shared history. The light overview keeps its existing direct-diff scope. Single-lane and incremental reviews use their existing dispatch paths.
+For fresh multi-reviewer batches with shared PR context, the heavy-tier model first reviews the change and traces relevant callers and tests. A second turn in the same Pi session fills gaps and records the general review. In balanced mode the security specialist starts an independent Pi session with the original PR evidence, its assigned security question and any general findings referred to the parent. The light overview reviews the diff independently. Other specialists use native Pi forks with their assignments appended to the shared history. Single-lane and incremental reviews use their existing dispatch paths.
 
 The general review records supported findings for the parent to validate. In the second turn it gives each specialist a distinct open question, a starting file and symbol, and evidence to check. Specialists reuse the shared investigation, trace their assigned paths and return a clean result when the evidence settles the question. An incomplete lane's recovery receives the same assignment. The batch result includes the handoff alongside the specialist reports. An invalid handoff falls back to independent reviewers with the original PR context.
 
 Set `PI_PR_REVIEW_FORK_MODE` in the environment that starts Pi to select a strategy.
 
-| Value | Specialist starting point |
+| Value | Starting point for fork-eligible specialists |
 | --- | --- |
 | `direct` (default) | Full general-review history, including tool results |
-| `compact` | One Pi compaction of the general-review history, shared by all specialists |
+| `compact` | One Pi compaction of the general-review history, shared by the forked specialists |
 | `independent` | Each reviewer starts fresh with the original PR context |
 
-The host removes temporary session files after the batch settles. Preparation and compaction share a third of the remaining batch window. If preparation fails, reviewers receive the original PR context. If compaction fails or Pi considers the history too short, specialists receive the full checkpoint. Tool details record the effective `forkMode` and any `checkpointWarnings`. Compatible provider requests share a batch-specific prompt cache key. Actual cache reads depend on the model, tools and provider.
+The host removes temporary session files after the batch settles. Preparation and compaction share a third of the remaining batch window. If preparation fails, reviewers receive the original PR context. If compaction fails or Pi considers the history too short, the forked specialists receive the full checkpoint. Tool details record the effective `forkMode` and any `checkpointWarnings`. Compatible provider requests share a batch-specific prompt cache key. Actual cache reads depend on the model, tools and provider.
 
 The [historical PR pilot](docs/review-fork-pilot.md) compares review quality, cost, latency and first-request cache reads.
 

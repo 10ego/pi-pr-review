@@ -895,6 +895,67 @@ describe("review tool execution gate", () => {
 		});
 	}
 
+	test("runs balanced security independently with its assigned path and original diff", async () => {
+		const root = mkdtempSync(path.join(os.tmpdir(), "pi-balanced-security-"));
+		const child = path.join(root, "child.mjs");
+		const passes = balancedPasses();
+		const plan = {
+			findings: ["orders.ts:1 — stale total after removal"],
+			assignments: passes.filter(pass => pass.id !== "overview").map(({ id }) => ({
+				id, entry: "orders.ts", question: "Trace the question for " + id, evidence: "Verify the affected caller",
+			})),
+		};
+		writeFileSync(child, `
+			import { appendFileSync } from "node:fs";
+			const args = process.argv.slice(2);
+			let input = "";
+			for await (const chunk of process.stdin) input += chunk;
+			if (args.includes("--session")) appendFileSync(args[args.indexOf("--session") + 1], "turn\\n");
+			appendFileSync("calls", JSON.stringify({ args, input }) + "\\n");
+			const text = input.includes("Allocate the remaining investigation") ? ${JSON.stringify(JSON.stringify(plan))}
+				: input.includes("objective-overview") ? "Overview: updates orders.\\nStrengths: includes a test.\\nMinor candidates: none."
+				: "NO FINDINGS.";
+			console.log(JSON.stringify({type:"message_end",message:{role:"assistant",stopReason:"stop",content:[{type:"text",text}]}}));
+		`);
+		const originalScript = process.argv[1];
+		const previousMode = process.env.PI_PR_REVIEW_FORK_MODE;
+		try {
+			const h = harness();
+			h.ctx.cwd = root;
+			h.coordinator.begin(parsePublishMode("/pr-review 7 --balanced"), resolveAutoPostSetting({ autoPostReviews: false }), "interactive", h.ctx);
+			process.argv[1] = child;
+			process.env.PI_PR_REVIEW_FORK_MODE = "direct";
+			const diff = path.join(root, "review.patch");
+			writeFileSync(diff, "diff --git a/orders.ts b/orders.ts\n-old\n+updated");
+			const result = await h.tools.get("review_subagents").execute("balanced", {
+				passes: passes.map(({ id }) => ({ id, objective: "objective-" + id, context: "context-" + id })),
+				context_file: diff,
+			}, undefined, undefined, h.ctx);
+			expect(result.details).toMatchObject({ forkMode: "direct", handoff: plan, incompleteCount: 0 });
+			const calls = readFileSync(path.join(root, "calls"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+			expect(calls.filter(call => call.args.includes("--session"))).toHaveLength(2);
+			for (const { id } of passes) {
+				const matches = calls.filter(call => call.input.includes("context-" + id + "\n") || call.input.endsWith("context-" + id));
+				expect(matches).toHaveLength(1);
+				const { args, input } = matches[0];
+				const independent = id === "security-performance" || id === "overview";
+				expect(args.includes("--fork")).toBe(!independent);
+				expect(args.includes("--no-session")).toBe(independent);
+				if (id === "security-performance") {
+					expect(input).toContain("+updated");
+					expect(input).toContain("Trace the question for security-performance");
+					expect(input).toContain(plan.findings[0]);
+					expect(input).not.toContain("Use the other assignments in the shared checkpoint");
+				}
+			}
+		} finally {
+			process.argv[1] = originalScript;
+			if (previousMode === undefined) delete process.env.PI_PR_REVIEW_FORK_MODE;
+			else process.env.PI_PR_REVIEW_FORK_MODE = previousMode;
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
 	test("uses original context independently when the general review returns an invalid plan", async () => {
 		const root = mkdtempSync(path.join(os.tmpdir(), "pi-invalid-plan-"));
 		const child = path.join(root, "child.mjs");

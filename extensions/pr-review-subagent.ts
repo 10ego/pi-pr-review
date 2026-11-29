@@ -2918,14 +2918,15 @@ export default function registerPrReviewSubagents(
 			const forkTools = fileBacked ? FORK_TOOLS : config.tools;
 			const forkEvidence = fileInstructions ?? (loadedContext.contextFile ? `Original diff available at ${loadedContext.contextFile}` : undefined);
 			let handoff: ReviewHandoff | undefined;
+			const isIndependentSecurity = (id: string) => reviewMode === "balanced" && id === "security-performance";
 			const assignedScope = (index: number) => {
 				const fixed = topology[index]!;
 				const assignment = handoff?.assignments.find(item => item.id === fixed.id);
-				return assignment ? specialistObjective(fixed.scope, assignment) : fixed.scope;
+				return assignment ? specialistObjective(fixed.scope, assignment, !isIndependentSecurity(fixed.id)) : fixed.scope;
 			};
 			const dispatch = async (checkpoint?: ReviewCheckpoint, evidence = forkEvidence) => {
 				const scopes = passes.map((_, i) => assignedScope(i));
-				if (!loopCoordinator.registerFreshRecoveryDescriptors(lease, passes.map((pass, index) => ({
+				const recoveryDescriptors = passes.map((pass, index) => ({
 					key: pass.artifactKey,
 					scope: scopes[index]!,
 					context: pass.tier !== "light" && handoff?.findings.length
@@ -2937,14 +2938,16 @@ export default function registerPrReviewSubagents(
 					fileBackedContext: pass.fileBackedContext,
 					fileBackedContextPath: pass.fileBackedContextPath,
 					fileBackedRequiredReads: pass.fileBackedRequiredReads,
-				})), ctx)) return undefined;
+				}));
+				if (!loopCoordinator.registerFreshRecoveryDescriptors(lease, recoveryDescriptors, ctx)) return undefined;
 				return runWithConcurrency(dispatchPasses, reviewerConcurrency, async ({ pass, originalIndex }) => {
 					const startOffsetMs = monotonicNow() - batchStartedAt;
+					const independentSecurity = isIndependentSecurity(pass.id);
 					const specialist = checkpoint && pass.tier !== "light" ? {
 						...pass,
 						objective: handoff ? rawPasses[originalIndex]!.objective + "\n\nHost-fixed reviewer scope: " + scopes[originalIndex] : pass.objective,
-						checkpoint,
-						context: combineContexts(rawPasses[originalIndex]?.context, evidence),
+						checkpoint: independentSecurity ? undefined : checkpoint,
+						context: independentSecurity ? recoveryDescriptors[originalIndex]!.context : combineContexts(rawPasses[originalIndex]?.context, evidence),
 					} : pass;
 					const result = await runSubagentPass(
 						config,

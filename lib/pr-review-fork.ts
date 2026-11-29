@@ -96,14 +96,17 @@ export function parseReviewHandoff(text: string, roles: SpecialistRole[]): Revie
 	return { findings: value.findings, assignments };
 }
 
-export function specialistObjective(scope: string, assignment: PathAssignment) {
+export function specialistObjective(scope: string, assignment: PathAssignment, hasSharedHistory: boolean) {
+	const evidenceHint = hasSharedHistory
+		? "Use the other assignments in the shared checkpoint to see which adjacent checks already have an owner."
+		: "Investigate your assigned question using the supplied PR evidence.";
 	return [
 		scope,
-		"Trace this assigned path within the host-fixed scope. Use the other assignments in the shared checkpoint to see which adjacent checks already have an owner. Finish once the evidence settles the question and required diff reads are complete. Use the existing lane output format, including its clean result.",
+		`Trace this assigned path within the host-fixed scope. ${evidenceHint} Finish once the evidence settles the question and required diff reads are complete. Use the existing lane output format, including its clean result.`,
 		"Entry point: " + assignment.entry,
 		"Question: " + assignment.question,
 		"Evidence to check: " + assignment.evidence,
-		"Reuse inherited evidence. The parent validates general findings. Reopen one only for a distinct failure or unresolved evidence relevant to this path. If you incidentally substantiate a serious issue elsewhere, report it in the normal candidate format without starting another broad investigation.",
+		(hasSharedHistory ? "Reuse inherited evidence. " : "") + "The parent validates general findings. Reopen one only for a distinct failure or unresolved evidence relevant to this path. If you incidentally substantiate a serious issue elsewhere, report it in the normal candidate format without starting another broad investigation.",
 	].join("\n");
 }
 
