@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const EXPECTED_PACKAGE_FILES = Object.freeze([
 	"README.md",
 	"CHANGELOG.md",
+	"LICENSE",
 	"extensions/",
 	"lib/",
 	"prompts/",
@@ -18,6 +19,7 @@ const REQUIRED_PACKAGE_PATHS = Object.freeze([
 	"package.json",
 	"README.md",
 	"CHANGELOG.md",
+	"LICENSE",
 	"extensions/index.ts",
 	"extensions/pr-review-focus.ts",
 	"extensions/pr-review-subagent.ts",
@@ -111,7 +113,7 @@ export function assertPackageContents(files) {
 		);
 		invariant(!segments.some((segment) => FORBIDDEN_SEGMENTS.has(segment)), `forbidden package path: ${normalized}`);
 		invariant(matchesFilesAllowlist(normalized), `path is outside package.json files policy: ${normalized}`);
-		invariant(ALLOWED_EXTENSIONS.has(path.extname(normalized)), `unsupported package file type: ${normalized}`);
+		invariant(normalized === "LICENSE" || ALLOWED_EXTENSIONS.has(path.extname(normalized)), `unsupported package file type: ${normalized}`);
 		invariant(Number.isInteger(file.size) && file.size >= 0 && file.size <= 5 * 1024 * 1024, `invalid file size for ${normalized}`);
 		invariant(file.mode === 0o644, `package files must be non-executable: ${normalized}`);
 		return normalized;
