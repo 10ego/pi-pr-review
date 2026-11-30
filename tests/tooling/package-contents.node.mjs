@@ -22,7 +22,7 @@ describe("npm release package policy", () => {
 	test("accepts the current lifecycle-script-disabled package", () => {
 		assert.equal(current.package.name, "pi-pr-review");
 		assert.equal(current.package.version, packageJson.version);
-		assert.equal(current.paths.length, 29);
+		assert.equal(current.paths.length, 30);
 	});
 
 	test("rejects unsafe, unexpected, executable, oversized, and duplicate paths", () => {
@@ -31,6 +31,7 @@ describe("npm release package policy", () => {
 			{ path: "../secret.md", size: 1, mode: 0o644 },
 			{ path: ".github/workflows/release.yml", size: 1, mode: 0o644 },
 			{ path: "tests/secret.test.ts", size: 1, mode: 0o644 },
+			{ path: "lib/LICENSE", size: 1, mode: 0o644 },
 			{ path: "lib/payload.sh", size: 1, mode: 0o644 },
 			{ path: "lib/executable.ts", size: 1, mode: 0o755 },
 			{ path: "lib/oversized.ts", size: 6 * 1024 * 1024, mode: 0o644 },
@@ -38,6 +39,11 @@ describe("npm release package policy", () => {
 			assert.throws(() => assertPackageContents([...files, invalid]), /Package invariant failed/);
 		}
 		assert.throws(() => assertPackageContents([...files, files[0]]), /duplicate paths/);
+	});
+
+	test("requires the root license in the published package", () => {
+		const files = current.package.files.filter((file) => file.path !== "LICENSE");
+		assert.throws(() => assertPackageContents(files), /missing required path: LICENSE/);
 	});
 
 	test("rejects missing required entry points", () => {
