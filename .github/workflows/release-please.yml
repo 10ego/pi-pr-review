@@ -92,7 +92,6 @@ jobs:
       contents: read
     outputs:
       commit_sha: ${{ steps.identity.outputs.commit_sha }}
-      legacy_files_policy: ${{ steps.identity.outputs.legacy_files_policy }}
       dist_tag: ${{ steps.target.outputs.dist_tag }}
       should_publish: ${{ steps.availability.outputs.should_publish }}
       tag: ${{ steps.target.outputs.tag }}
@@ -184,10 +183,6 @@ jobs:
             echo "Release commit is not a full SHA" >&2
             exit 1
           }
-          # Recovery of v1.22.0 and older uses the manifest from before LICENSE shipped.
-          if git merge-base --is-ancestor "$head_commit" 6d7e447294ec0fcee52d7ba7c942310635456f8a; then
-            echo "legacy_files_policy=true" >> "$GITHUB_OUTPUT"
-          fi
           echo "commit_sha=$head_commit" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
@@ -361,7 +356,6 @@ jobs:
         env:
           EXPECTED_COMMIT_SHA: ${{ needs.validate.outputs.commit_sha }}
           EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
-          LEGACY_FILES_POLICY: ${{ needs.validate.outputs.legacy_files_policy }}
         run: |
           output_dir="$(mktemp -d "$RUNNER_TEMP/npm-package.XXXXXX")"
           pack_json="$RUNNER_TEMP/npm-pack.json"
@@ -371,10 +365,9 @@ jobs:
           import fs from "node:fs";
           import path from "node:path";
 
-          const licenseFiles = process.env.LEGACY_FILES_POLICY === "true" ? [] : ["LICENSE"];
-          const expectedFiles = ["README.md", "CHANGELOG.md", ...licenseFiles, "extensions/", "lib/", "prompts/"];
+          const expectedFiles = ["README.md", "CHANGELOG.md", "LICENSE", "extensions/", "lib/", "prompts/"];
           const requiredPaths = new Set([
-            "package.json", "README.md", "CHANGELOG.md", ...licenseFiles,
+            "package.json", "README.md", "CHANGELOG.md", "LICENSE",
             "extensions/index.ts", "extensions/pr-review-focus.ts", "extensions/pr-review-subagent.ts", "extensions/review-table.ts",
             "lib/pr-review-concurrency.ts", "lib/pr-review-context.ts", "lib/pr-review-focus.ts", "lib/pr-review-loop.ts",
             "lib/pr-review-policy.ts", "lib/pr-review-publish.ts", "lib/pr-review-telemetry.ts", "lib/pr-review-thinking.ts",
@@ -584,7 +577,6 @@ jobs:
           DOWNLOAD_STEP_PATH: ${{ steps.download.outputs.download_path }}
           EXPECTED_SHA256: ${{ needs.package.outputs.tarball_sha256 }}
           EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
-          LEGACY_FILES_POLICY: ${{ needs.validate.outputs.legacy_files_policy }}
         run: |
           [[ -d "$DOWNLOAD_DIR" && "$(realpath "$DOWNLOAD_STEP_PATH")" == "$(realpath "$DOWNLOAD_DIR")" ]] || exit 1
           mapfile -d '' entries < <(find "$DOWNLOAD_DIR" -mindepth 1 -maxdepth 1 -print0)
@@ -596,17 +588,15 @@ jobs:
 
           python3 - "$tarball_path" "$EXPECTED_VERSION" <<'PYTHON'
           import json
-          import os
           from pathlib import PurePosixPath
           import sys
           import tarfile
 
           tarball_path, expected_version = sys.argv[1:]
-          license_files = [] if os.environ.get("LEGACY_FILES_POLICY") == "true" else ["LICENSE"]
-          expected_files = ["README.md", "CHANGELOG.md", *license_files, "extensions/", "lib/", "prompts/"]
+          expected_files = ["README.md", "CHANGELOG.md", "LICENSE", "extensions/", "lib/", "prompts/"]
           forbidden_scripts = {"preinstall", "install", "postinstall", "prepack", "prepare", "postpack", "prepublish", "prepublishOnly", "publish", "postpublish"}
           required_paths = {
-              "package.json", "README.md", "CHANGELOG.md", *license_files,
+              "package.json", "README.md", "CHANGELOG.md", "LICENSE",
               "extensions/index.ts", "extensions/pr-review-focus.ts", "extensions/pr-review-subagent.ts", "extensions/review-table.ts",
               "lib/pr-review-concurrency.ts", "lib/pr-review-context.ts", "lib/pr-review-focus.ts", "lib/pr-review-loop.ts",
               "lib/pr-review-policy.ts", "lib/pr-review-publish.ts", "lib/pr-review-telemetry.ts", "lib/pr-review-thinking.ts",

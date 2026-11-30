@@ -75,14 +75,11 @@ describe("release workflow trust boundaries", () => {
 	});
 
 	test("both isolated release validators accept the current manifest files policy", () => {
-		for (const [declaration, licenseFiles] of [
-			["const expectedFiles = ", "...licenseFiles"],
-			["expected_files = ", "*license_files"],
-		]) {
+		for (const declaration of ["const expectedFiles = ", "expected_files = "]) {
 			const start = release.indexOf(declaration);
 			assert.notEqual(start, -1);
 			const files = release.slice(start + declaration.length, release.indexOf("]", start) + 1);
-			assert.deepEqual(JSON.parse(files.replace(licenseFiles, '"LICENSE"')), packageJson.files);
+			assert.deepEqual(JSON.parse(files), packageJson.files);
 		}
 	});
 
