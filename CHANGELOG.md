@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.22.2](https://github.com/10ego/pi-pr-review/compare/v1.22.1...v1.22.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **release:** accept the root license in both tarball validators ([#163](https://github.com/10ego/pi-pr-review/issues/163)) ([90e0976](https://github.com/10ego/pi-pr-review/commit/90e09761463c08440fe218f951b99b0b7ae4ec92))
+
+
+### Documentation
+
+* simplify the README and move detailed guides into docs ([#162](https://github.com/10ego/pi-pr-review/issues/162)) ([96f1560](https://github.com/10ego/pi-pr-review/commit/96f15608ff405f00a6832d9cda5f369305fca80e))
+
 ## [1.22.1](https://github.com/10ego/pi-pr-review/compare/v1.22.0...v1.22.1) (2026-11-30)
 
 
