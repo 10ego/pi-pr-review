@@ -5,7 +5,9 @@ const prompt = readFileSync(new URL("../prompts/pr-review.md", import.meta.url),
 const extension = readFileSync(new URL("../extensions/pr-review-subagent.ts", import.meta.url), "utf8");
 const focusExtension = readFileSync(new URL("../extensions/pr-review-focus.ts", import.meta.url), "utf8");
 const entrypoint = readFileSync(new URL("../extensions/index.ts", import.meta.url), "utf8");
-const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const reviewGuide = readFileSync(new URL("../docs/reviewing.md", import.meta.url), "utf8");
+const configGuide = readFileSync(new URL("../docs/configuration.md", import.meta.url), "utf8");
+const publishingGuide = readFileSync(new URL("../docs/publishing.md", import.meta.url), "utf8");
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 describe("PR review prompt scheduling policy", () => {
@@ -28,23 +30,23 @@ describe("PR review prompt scheduling policy", () => {
 	});
 
 	test("documents the read-only live focus viewer", () => {
-		expect(readme).toContain("/pr-review-focus");
-		expect(readme).toContain("Ctrl+Alt+R");
-		expect(readme).toContain("Return to the main thread without cancelling the review");
-		expect(readme).toContain("never stores the pass objective, input context, captured diff");
-		expect(readme).toContain("cannot send prompts, steering, or follow-ups");
+		expect(reviewGuide).toContain("/pr-review-focus");
+		expect(reviewGuide).toContain("Ctrl+Alt+R");
+		expect(reviewGuide).toContain("Return to the main thread without cancelling the review");
+		expect(reviewGuide).toContain("never stores the pass objective, input context, captured diff");
+		expect(reviewGuide).toContain("cannot send prompts, steering, or follow-ups");
 	});
 
 	test("carries independently validated confidence into terminal Markdown", () => {
 		expect(prompt).toContain("**Confidence:** 0.92");
 		expect(prompt).toContain("do not use a fixed default");
-		expect(readme).toContain("instead of manufacturing `1.00`");
+		expect(publishingGuide).toContain("instead of manufacturing `1.00`");
 	});
 
 	test("uses host-fixed balanced coverage by default", () => {
 		expect(prompt).toContain("**Balanced (default or `--balanced`):** exactly five concurrent reviewers");
 		expect(prompt).toContain("the host appends the configured default mode before expanding this prompt");
-		expect(readme).toContain("default_review_mode=balanced");
+		expect(configGuide).toContain("default_review_mode=balanced");
 		expect(extension).toContain('id: "default_review_mode"');
 		expect(prompt).toContain("`overview`, `correctness`, `correctness-contracts`, `security-performance`, and `performance-resources`");
 		expect(extension).toContain("FIXED_REVIEW_TOPOLOGIES");
