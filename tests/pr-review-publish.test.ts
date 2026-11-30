@@ -1410,25 +1410,25 @@ fi
 
 	test("documents extension-owned direct publication and explicit fallback override", () => {
 		const extension = readFileSync(new URL("../extensions/review-table.ts", import.meta.url), "utf8");
-		const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+		const publishingGuide = readFileSync(new URL("../docs/publishing.md", import.meta.url), "utf8");
 		const prompt = readFileSync(new URL("../prompts/pr-review.md", import.meta.url), "utf8");
 		expect(extension).toContain('pi.registerCommand("pr-review-publish"');
 		expect(extension).toContain("Publishing never starts or reruns a review");
 		expect(extension).toContain("review was cancelled");
-		expect(readme).toContain("handles that request directly");
-		expect(readme).toContain("Optional formatting repair is never required and can never suppress the degraded fallback");
-		expect(readme).toContain("`allowStalePublish: true`");
-		expect(readme).toContain("/pr-review-publish 123 --allow-stale");
-		expect(readme).toContain("Inline comments are always disabled for stale reviews");
+		expect(publishingGuide).toContain("handles that request directly");
+		expect(publishingGuide).toContain("Optional formatting repair is never required and can never suppress the degraded fallback");
+		expect(publishingGuide).toContain("`allowStalePublish: true`");
+		expect(publishingGuide).toContain("/pr-review-publish 123 --allow-stale");
+		expect(publishingGuide).toContain("Inline comments are always disabled for stale reviews");
 		expect(prompt).toContain("extension intercepts that direct input");
 		expect(prompt).toContain("permits stale publication");
 		expect(prompt).not.toContain("pr_review_publish");
 	});
 
 	test("documents the cached single-post contract", () => {
-		const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+		const publishingGuide = readFileSync(new URL("../docs/publishing.md", import.meta.url), "utf8");
 		const prompt = readFileSync(new URL("../prompts/pr-review.md", import.meta.url), "utf8");
-		for (const document of [readme, prompt]) {
+		for (const document of [publishingGuide, prompt]) {
 			expect(document).toContain("caches one validated completed review");
 			expect(document).toContain("`autoPostReviews` and `--comment` publish that cached review after completion");
 			expect(document).toContain("builds one GitHub review payload and sends at most one review `POST`");
