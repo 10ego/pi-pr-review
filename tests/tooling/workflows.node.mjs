@@ -74,6 +74,18 @@ describe("release workflow trust boundaries", () => {
 		rejects({ release: replaceFirst(release, "bun-version: 1.3.14", "bun-version: latest") }, /reviewed Bun release/);
 	});
 
+	test("both isolated release validators accept the current manifest files policy", () => {
+		for (const [declaration, licenseFiles] of [
+			["const expectedFiles = ", "...licenseFiles"],
+			["expected_files = ", "*license_files"],
+		]) {
+			const start = release.indexOf(declaration);
+			assert.notEqual(start, -1);
+			const files = release.slice(start + declaration.length, release.indexOf("]", start) + 1);
+			assert.deepEqual(JSON.parse(files.replace(licenseFiles, '"LICENSE"')), packageJson.files);
+		}
+	});
+
 	test("keeps isolated release validators aligned with the Pi peer contract", () => {
 		rejects({ release: replaceFirst(release, '"@earendil-works/pi-tui": ">=0.84.4"', '"@earendil-works/pi-tui": "*"') }, /release package boundaries must require/);
 	});

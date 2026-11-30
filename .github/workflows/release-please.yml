@@ -92,6 +92,7 @@ jobs:
       contents: read
     outputs:
       commit_sha: ${{ steps.identity.outputs.commit_sha }}
+      legacy_files_policy: ${{ steps.identity.outputs.legacy_files_policy }}
       dist_tag: ${{ steps.target.outputs.dist_tag }}
       should_publish: ${{ steps.availability.outputs.should_publish }}
       tag: ${{ steps.target.outputs.tag }}
@@ -183,6 +184,10 @@ jobs:
             echo "Release commit is not a full SHA" >&2
             exit 1
           }
+          # Recovery of v1.22.0 and older uses the manifest from before LICENSE shipped.
+          if git merge-base --is-ancestor "$head_commit" 6d7e447294ec0fcee52d7ba7c942310635456f8a; then
+            echo "legacy_files_policy=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "commit_sha=$head_commit" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
@@ -356,6 +361,7 @@ jobs:
         env:
           EXPECTED_COMMIT_SHA: ${{ needs.validate.outputs.commit_sha }}
           EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
+          LEGACY_FILES_POLICY: ${{ needs.validate.outputs.legacy_files_policy }}
         run: |
           output_dir="$(mktemp -d "$RUNNER_TEMP/npm-package.XXXXXX")"
           pack_json="$RUNNER_TEMP/npm-pack.json"
@@ -365,9 +371,10 @@ jobs:
           import fs from "node:fs";
           import path from "node:path";
 
-          const expectedFiles = ["README.md", "CHANGELOG.md", "extensions/", "lib/", "prompts/"];
+          const licenseFiles = process.env.LEGACY_FILES_POLICY === "true" ? [] : ["LICENSE"];
+          const expectedFiles = ["README.md", "CHANGELOG.md", ...licenseFiles, "extensions/", "lib/", "prompts/"];
           const requiredPaths = new Set([
-            "package.json", "README.md", "CHANGELOG.md",
+            "package.json", "README.md", "CHANGELOG.md", ...licenseFiles,
             "extensions/index.ts", "extensions/pr-review-focus.ts", "extensions/pr-review-subagent.ts", "extensions/review-table.ts",
             "lib/pr-review-concurrency.ts", "lib/pr-review-context.ts", "lib/pr-review-focus.ts", "lib/pr-review-loop.ts",
             "lib/pr-review-policy.ts", "lib/pr-review-publish.ts", "lib/pr-review-telemetry.ts", "lib/pr-review-thinking.ts",
@@ -399,7 +406,7 @@ jobs:
           const allowed = (name) => name === "package.json" || expectedFiles.some((entry) => entry.endsWith("/") ? name.startsWith(entry) && name.length > entry.length : name === entry);
           const paths = data.files.map((file) => {
             if (typeof file?.path !== "string" || file.path.includes("\\") || path.posix.normalize(file.path) !== file.path || file.path.startsWith("/") || file.path.split("/").some((part) => ["", ".", ".."].includes(part))) throw new Error(`unsafe package path: ${file?.path}`);
-            if (!allowed(file.path) || ![".json", ".md", ".ts"].includes(path.posix.extname(file.path))) throw new Error(`unexpected package path: ${file.path}`);
+            if (!allowed(file.path) || (file.path !== "LICENSE" && ![".json", ".md", ".ts"].includes(path.posix.extname(file.path)))) throw new Error(`unexpected package path: ${file.path}`);
             if (file.mode !== 0o644 || !Number.isInteger(file.size) || file.size < 0) throw new Error(`unsafe package file metadata: ${file.path}`);
             return file.path;
           });
@@ -577,6 +584,7 @@ jobs:
           DOWNLOAD_STEP_PATH: ${{ steps.download.outputs.download_path }}
           EXPECTED_SHA256: ${{ needs.package.outputs.tarball_sha256 }}
           EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
+          LEGACY_FILES_POLICY: ${{ needs.validate.outputs.legacy_files_policy }}
         run: |
           [[ -d "$DOWNLOAD_DIR" && "$(realpath "$DOWNLOAD_STEP_PATH")" == "$(realpath "$DOWNLOAD_DIR")" ]] || exit 1
           mapfile -d '' entries < <(find "$DOWNLOAD_DIR" -mindepth 1 -maxdepth 1 -print0)
@@ -588,15 +596,17 @@ jobs:
 
           python3 - "$tarball_path" "$EXPECTED_VERSION" <<'PYTHON'
           import json
+          import os
           from pathlib import PurePosixPath
           import sys
           import tarfile
 
           tarball_path, expected_version = sys.argv[1:]
-          expected_files = ["README.md", "CHANGELOG.md", "extensions/", "lib/", "prompts/"]
+          license_files = [] if os.environ.get("LEGACY_FILES_POLICY") == "true" else ["LICENSE"]
+          expected_files = ["README.md", "CHANGELOG.md", *license_files, "extensions/", "lib/", "prompts/"]
           forbidden_scripts = {"preinstall", "install", "postinstall", "prepack", "prepare", "postpack", "prepublish", "prepublishOnly", "publish", "postpublish"}
           required_paths = {
-              "package.json", "README.md", "CHANGELOG.md",
+              "package.json", "README.md", "CHANGELOG.md", *license_files,
               "extensions/index.ts", "extensions/pr-review-focus.ts", "extensions/pr-review-subagent.ts", "extensions/review-table.ts",
               "lib/pr-review-concurrency.ts", "lib/pr-review-context.ts", "lib/pr-review-focus.ts", "lib/pr-review-loop.ts",
               "lib/pr-review-policy.ts", "lib/pr-review-publish.ts", "lib/pr-review-telemetry.ts", "lib/pr-review-thinking.ts",
@@ -631,7 +641,7 @@ jobs:
                   if not name or "\\" in name or normalized.is_absolute() or normalized.as_posix() != name or len(parts) < 2 or parts[0] != "package" or any(part in ("", ".", "..") for part in parts):
                       raise SystemExit(f"Unsafe tar path: {name!r}")
                   relative = "/".join(parts[1:])
-                  if relative in seen or not allowed(relative) or normalized.suffix not in (".json", ".md", ".ts"):
+                  if relative in seen or not allowed(relative) or (relative != "LICENSE" and normalized.suffix not in (".json", ".md", ".ts")):
                       raise SystemExit(f"Unexpected tar path: {name!r}")
                   if not member.isfile() or member.mode != 0o644 or member.size < 0 or member.size > 5 * 1024 * 1024:
                       raise SystemExit(f"Unsafe tar member: {name!r}")
