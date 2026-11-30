@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.1](https://github.com/10ego/pi-pr-review/compare/v1.22.0...v1.22.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **packaging:** ship the MIT license with pi-pr-review ([#160](https://github.com/10ego/pi-pr-review/issues/160)) ([9aaeb1a](https://github.com/10ego/pi-pr-review/commit/9aaeb1a374616b615da12af6eda130be89604a6a))
+
 ## [1.22.0](https://github.com/10ego/pi-pr-review/compare/v1.21.0...v1.22.0) (2026-11-29)
 
 
