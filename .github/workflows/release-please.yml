@@ -365,9 +365,9 @@ jobs:
           import fs from "node:fs";
           import path from "node:path";
 
-          const expectedFiles = ["README.md", "CHANGELOG.md", "extensions/", "lib/", "prompts/"];
+          const expectedFiles = ["README.md", "CHANGELOG.md", "LICENSE", "extensions/", "lib/", "prompts/"];
           const requiredPaths = new Set([
-            "package.json", "README.md", "CHANGELOG.md",
+            "package.json", "README.md", "CHANGELOG.md", "LICENSE",
             "extensions/index.ts", "extensions/pr-review-focus.ts", "extensions/pr-review-subagent.ts", "extensions/review-table.ts",
             "lib/pr-review-concurrency.ts", "lib/pr-review-context.ts", "lib/pr-review-focus.ts", "lib/pr-review-loop.ts",
             "lib/pr-review-policy.ts", "lib/pr-review-publish.ts", "lib/pr-review-telemetry.ts", "lib/pr-review-thinking.ts",
@@ -399,7 +399,7 @@ jobs:
           const allowed = (name) => name === "package.json" || expectedFiles.some((entry) => entry.endsWith("/") ? name.startsWith(entry) && name.length > entry.length : name === entry);
           const paths = data.files.map((file) => {
             if (typeof file?.path !== "string" || file.path.includes("\\") || path.posix.normalize(file.path) !== file.path || file.path.startsWith("/") || file.path.split("/").some((part) => ["", ".", ".."].includes(part))) throw new Error(`unsafe package path: ${file?.path}`);
-            if (!allowed(file.path) || ![".json", ".md", ".ts"].includes(path.posix.extname(file.path))) throw new Error(`unexpected package path: ${file.path}`);
+            if (!allowed(file.path) || (file.path !== "LICENSE" && ![".json", ".md", ".ts"].includes(path.posix.extname(file.path)))) throw new Error(`unexpected package path: ${file.path}`);
             if (file.mode !== 0o644 || !Number.isInteger(file.size) || file.size < 0) throw new Error(`unsafe package file metadata: ${file.path}`);
             return file.path;
           });
@@ -593,10 +593,10 @@ jobs:
           import tarfile
 
           tarball_path, expected_version = sys.argv[1:]
-          expected_files = ["README.md", "CHANGELOG.md", "extensions/", "lib/", "prompts/"]
+          expected_files = ["README.md", "CHANGELOG.md", "LICENSE", "extensions/", "lib/", "prompts/"]
           forbidden_scripts = {"preinstall", "install", "postinstall", "prepack", "prepare", "postpack", "prepublish", "prepublishOnly", "publish", "postpublish"}
           required_paths = {
-              "package.json", "README.md", "CHANGELOG.md",
+              "package.json", "README.md", "CHANGELOG.md", "LICENSE",
               "extensions/index.ts", "extensions/pr-review-focus.ts", "extensions/pr-review-subagent.ts", "extensions/review-table.ts",
               "lib/pr-review-concurrency.ts", "lib/pr-review-context.ts", "lib/pr-review-focus.ts", "lib/pr-review-loop.ts",
               "lib/pr-review-policy.ts", "lib/pr-review-publish.ts", "lib/pr-review-telemetry.ts", "lib/pr-review-thinking.ts",
@@ -631,7 +631,7 @@ jobs:
                   if not name or "\\" in name or normalized.is_absolute() or normalized.as_posix() != name or len(parts) < 2 or parts[0] != "package" or any(part in ("", ".", "..") for part in parts):
                       raise SystemExit(f"Unsafe tar path: {name!r}")
                   relative = "/".join(parts[1:])
-                  if relative in seen or not allowed(relative) or normalized.suffix not in (".json", ".md", ".ts"):
+                  if relative in seen or not allowed(relative) or (relative != "LICENSE" and normalized.suffix not in (".json", ".md", ".ts")):
                       raise SystemExit(f"Unexpected tar path: {name!r}")
                   if not member.isfile() or member.mode != 0o644 or member.size < 0 or member.size > 5 * 1024 * 1024:
                       raise SystemExit(f"Unsafe tar member: {name!r}")
